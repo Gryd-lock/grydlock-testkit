@@ -17,7 +17,7 @@ env:
   # Pinned commit of Gryd-lock/grydlock-oracle-adapter to test against.
   # Bump this periodically (see README.md) - it will not track main
   # automatically.
-  ORACLE_ADAPTER_REF: 7e5b1b09860ce713abe507a59a3b7a226e09ebfb
+  ORACLE_ADAPTER_REF: 4fb6c96e726e440bbff2e120fc1b0a1a565ef6a3
 
 jobs:
   stub-oracle-contract-test:
@@ -38,7 +38,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Install grydlock-oracle-adapter dependencies
         working-directory: oracle-adapter
@@ -106,7 +106,7 @@ jobs:
           path: testkit
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Pack grydlock-testkit
         working-directory: testkit
         run: npm pack --pack-destination ..

@@ -3,7 +3,7 @@
 // per-tier precision/recall, false-positive rate, coverage and latency.
 //
 //   npm run eval -- --oracle fixtures
-//   npm run eval -- --oracle soroban:CA42XDMAPI3QXA4XP6HEBPWD3IHZQ3YJB4MABSURASGGOVYU5QCWSC2M
+//   npm run eval -- --oracle soroban:CCEW54RLKPKPGI6HAQUGAGZS6ZNVGW3CG5X74HII2Z44D7SITQFCRQPM
 //
 // Options:
 //   --oracle fixtures | soroban:<CONTRACT_ID>   (required)
