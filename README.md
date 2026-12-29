@@ -15,6 +15,22 @@ A labelled **Stellar testnet evaluation dataset** for [Gryd Lock](https://github
 | Labels | [docs/LABELS.md](docs/LABELS.md) (taxonomy and rubric) · [docs/FIXTURES.md](docs/FIXTURES.md) (every fixture with its rationale and explorer link) |
 | Baseline | [reports/baseline-fixtures.md](reports/baseline-fixtures.md) · [reports/baseline-soroban.md](reports/baseline-soroban.md) |
 
+### What the two baselines measure
+
+The [fixture run](reports/baseline-fixtures.md) reads the local score table. The [Soroban run](reports/baseline-soroban.md) queries a smaller reference registry seeded with 12 entries. Its published coverage is 14% across the combined destination and transaction examples. Treat uncovered cases as unknown. The two runs measure integration and coverage, not accuracy on real scams.
+
+To reproduce both from the repository root, use Node 24 and run
+
+```sh
+npm ci
+npm run validate
+npm test
+npm run eval -- --oracle fixtures --out reports/local-check
+npm run eval -- --oracle soroban:CA42XDMAPI3QXA4XP6HEBPWD3IHZQ3YJB4MABSURASGGOVYU5QCWSC2M --out reports/network-check
+```
+
+The last command contacts Stellar testnet. Check the [deployment record](https://github.com/Gryd-lock/grydlock-oracle-adapter/blob/main/contract/deployments/testnet.json) after a testnet reset.
+
 > **Everything here is synthetic.** Testnet personas are random keypairs funded by Friendbot for this dataset alone. Seed fixtures are random, never-funded addresses. No fixture is, or is derived from, a real person or entity, and no secret key is ever written to disk. Testnet is reset periodically: recorded hashes stop resolving on explorers after a reset, but they remain the reproducible record of the run (see [Regenerating](#regenerating-the-testnet-fixtures)).
 
 ## Quick start (3 commands)
