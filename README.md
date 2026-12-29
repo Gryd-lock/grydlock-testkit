@@ -17,7 +17,9 @@ A labelled **Stellar testnet evaluation dataset** for [Gryd Lock](https://github
 
 ### What the two baselines measure
 
-The [fixture run](reports/baseline-fixtures.md) reads the local score table. The [Soroban run](reports/baseline-soroban.md) queries a smaller reference registry seeded with 12 entries. Its published coverage is 14% across the combined destination and transaction examples. Treat uncovered cases as unknown. The two runs measure integration and coverage, not accuracy on real scams.
+The [original registry](reports/baseline-soroban.md) had 12 entries and covered 14.0% of the 114 examples. The [expanded registry](reports/expanded-registry.md) returned scores for 113 of 114 examples (99.1%), matching the [local fixture run](reports/local-check.md). All 73 destination scores were read back on testnet. The remaining transaction, `clean_claim_claimable_tusd`, carries only a balance ID. It has no directly scoreable counterparty. Keep it unknown unless ledger provenance is available.
+
+This is a replay of previously assigned scores. Neither the 92.6% warning recall nor the 10.9% false-positive rate estimates performance on real users. The extension's live StellarExpert mode uses an independent source and is outside this benchmark.
 
 To reproduce both from the repository root, use Node 24 and run
 
@@ -26,7 +28,7 @@ npm ci
 npm run validate
 npm test
 npm run eval -- --oracle fixtures --out reports/local-check
-npm run eval -- --oracle soroban:CA42XDMAPI3QXA4XP6HEBPWD3IHZQ3YJB4MABSURASGGOVYU5QCWSC2M --out reports/network-check
+npm run eval -- --oracle soroban:CCEW54RLKPKPGI6HAQUGAGZS6ZNVGW3CG5X74HII2Z44D7SITQFCRQPM --concurrency 1 --out reports/expanded-registry
 ```
 
 The last command contacts Stellar testnet. Check the [deployment record](https://github.com/Gryd-lock/grydlock-oracle-adapter/blob/main/contract/deployments/testnet.json) after a testnet reset.
@@ -44,7 +46,7 @@ npm run eval -- --oracle fixtures        # score everything -> reports/latest-fi
 To evaluate a live Soroban risk oracle instead of the stub scores:
 
 ```sh
-npm run eval -- --oracle soroban:CA42XDMAPI3QXA4XP6HEBPWD3IHZQ3YJB4MABSURASGGOVYU5QCWSC2M
+npm run eval -- --oracle soroban:CCEW54RLKPKPGI6HAQUGAGZS6ZNVGW3CG5X74HII2Z44D7SITQFCRQPM
 ```
 
 The runner scores every destination directly. For each transaction it decodes the XDR, extracts every counterparty (destinations, assets, contracts, Soroban address arguments, new signers, sponsored accounts, fee-bump payers) and takes the riskiest score. It maps scores to tiers with the extension's thresholds. The output is per-tier precision/recall/F1, warning false-positive rate, coverage, a confusion matrix, per-risk-pattern recall, a list of misclassified fixtures, and p50/p95 latency, written as JSON and Markdown. `--out reports/<name>` changes the output path.

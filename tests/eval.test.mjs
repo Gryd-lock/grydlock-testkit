@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { computeMetrics, percentile, latencySummary } from '../scripts/lib/metrics.mjs';
 import { tierForScore, labelForScore } from '../scripts/lib/tiers.mjs';
-import { fixturesOracle, runEvaluation, renderMarkdown, targetScVal, oracleFromSpec } from '../scripts/eval.mjs';
+import { simulateWithBackoff, fixturesOracle, runEvaluation, renderMarkdown, targetScVal, oracleFromSpec } from '../scripts/eval.mjs';
 import { scValToNative } from '@stellar/stellar-sdk';
 import { root } from './helpers.mjs';
 
@@ -96,4 +96,23 @@ test('eval: fixtures oracle scores every fixture end to end, offline', async () 
   const md = renderMarkdown(report);
   assert.match(md, /False-positive rate/);
   assert.match(md, /Per tier/);
+});
+
+test('preflight saturation retries the same simulation with bounded delay', async () => {
+  const delays = [];
+  const full = {error: {code: -32004}};
+  const ready = {result: {latestLedger: 10}};
+  const requests = [];
+  const simulate = async (_, init) => {
+    requests.push(init.body);
+    return Response.json(requests.length < 3 ? full : ready);
+  };
+  assert.deepEqual(await simulateWithBackoff('test', 'tx', simulate, ms => delays.push(ms)), ready);
+  assert.deepEqual(delays, [500, 1000]);
+  assert.equal(new Set(requests).size, 1);
+  let calls = 0;
+  const alwaysFull = async () => { calls++; return Response.json(full); };
+  assert.deepEqual(await simulateWithBackoff('test', 'tx', alwaysFull, () => {}), full);
+  assert.equal(calls, 5);
+  await assert.rejects(simulateWithBackoff('test', 'tx', async () => new Response('', {status: 403})), /403/);
 });

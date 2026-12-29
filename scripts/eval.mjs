@@ -59,6 +59,22 @@ export function targetScVal(id) {
   return xdr.ScVal.scvVec([sym('Address'), new Address(id).toScVal()]);
 }
 
+// Retry read-only preflight congestion, never convert outages into missing scores.
+export async function simulateWithBackoff(url, transaction, request = fetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const response = await request(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'simulateTransaction', params: { transaction } })
+    });
+    if (!response.ok) throw new Error(`RPC HTTP ${response.status}`);
+    const body = await response.json();
+    if (body.error?.code !== -32004 || attempt === 4) return body;
+    await wait(500 * 2 ** attempt);
+  }
+}
+
 export function sorobanOracle(contractId, { rpcUrl = 'https://soroban-testnet.stellar.org' } = {}) {
   const contract = new Contract(contractId);
   // Read-only simulation; the source account never signs or pays.
@@ -73,12 +89,7 @@ export function sorobanOracle(contractId, { rpcUrl = 'https://soroban-testnet.st
         .build();
       // Raw JSON-RPC rather than rpc.Server.simulateTransaction, so the
       // runner keeps working when testnet is ahead of the SDK's XDR.
-      const res = await fetch(rpcUrl, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'simulateTransaction', params: { transaction: tx.toXDR() } })
-      });
-      const body = await res.json();
+      const body = await simulateWithBackoff(rpcUrl, tx.toXDR());
       if (body.error) throw new Error(`rpc error: ${JSON.stringify(body.error)}`);
       if (body.result.error) throw new Error(`simulation error for ${id}: ${body.result.error}`);
       const [outcome] = scValToNative(xdr.ScVal.fromXDR(body.result.results[0].xdr, 'base64'));
